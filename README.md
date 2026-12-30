@@ -6,20 +6,23 @@ Console colaborativo em tempo real para mesas de RPG narrativas, com foco em **r
 
 ## Visão da Arquitetura
 
-O repositório é estruturado como um monorepo evoluído em etapas:
+O monorepo está completo nas 3 etapas principais:
 
-- **Etapa 1 (concluída — Fundação & Domínio):**
+- **Etapa 1 — Fundação & Domínio (`backend/src/db/`, `backend/src/domain/`):**
   - Schema relacional PostgreSQL com **Drizzle ORM** e migração SQL inicial compatível com Postgres local (Docker) e **Neon (PostgreSQL com SSL)**.
   - Parser e exportador **Markdown-First** resiliente a linhas malformadas (`warnings[]`) e pronto para Obsidian.
   - Motor autoritativo de dados (`rollNarrativePool` e `rollStandardDice`) com RNG injetável.
   - Filtro puro de **Fog of Information** (`projectSessionForRole`).
-- **Etapa 2 (concluída — API REST + Tempo Real + Integração):**
-  - Camada de repositório desacoplada (`SessionRepository`) com implementações `PostgresSessionRepository` (Drizzle) e `InMemorySessionRepository` (testes e dev local sem banco).
-  - Segurança de segredos e tokens: `inviteCode` de 6 caracteres sem ambiguidade (`0/O`, `1/I`), `gmSecret` armazenado apenas com `scrypt` + salt + `timingSafeEqual`, e tokens assinados via **HMAC-SHA256**.
-  - API REST **Fastify** com `@fastify/cors`, validação **Zod** e endpoints de criação, demo, entrada, importação e exportação Markdown.
-  - Motor em tempo real **Socket.IO** com separação real de salas (`session:<id>:gm` vs. `session:<id>:players`), presença online e broadcasts filtrados sem vazamento de segredos do Mestre.
-  - Suíte completa de testes unitários e de integração (HTTP via `app.inject` e Socket.IO real com dois clientes).
-- **Etapa 3 (próxima):** Frontend interativo em Next.js para Mestre e Jogadores.
+- **Etapa 2 — API REST + Tempo Real (`backend/src/http/`, `backend/src/realtime/`):**
+  - Repositório desacoplado (`SessionRepository`) com `PostgresSessionRepository` e `InMemorySessionRepository`.
+  - `inviteCode` de 6 caracteres sem ambiguidade (`0/O`, `1/I`), `gmSecret` em `scrypt` + `timingSafeEqual`, e tokens assinados **HMAC-SHA256**.
+  - API REST **Fastify** + servidor **Socket.IO** com salas separadas por papel (`session:<id>:gm` vs. `session:<id>:players`) e presença online.
+- **Etapa 3 — Frontend Tático em Tempo Real (`frontend/`):**
+  - **Next.js (App Router)**, **TypeScript (`strict: true`)**, **Tailwind CSS** e **socket.io-client** em dark mode cinematográfico.
+  - Atmosfera visual reativa em tempo real ao `currentMood` (`prep`, `infiltration`, `alert`, `escape`).
+  - Sessões isoladas por separador (`sessionStorage`) para abrir **Mestre num separador** e **Jogador noutro separador** no mesmo navegador sem conflito.
+  - Lobby com **Demo em 1 Clique** (*Operação Corte de Sinal*), criação de sala com upload/colagem `.md` e convite via `?join=CODIGO`.
+  - Consola completa com relógios **SVG** geométricos (4/6/8 segmentos), painel de direção do Mestre, rolador autoritativo (`Narrativo d6` e `Livre`), feed cronológico ao vivo e importação/exportação `.md`.
 
 ---
 
@@ -30,7 +33,7 @@ scene-pulse/
 ├── backend/
 │   ├── drizzle/                     # Migrações SQL geradas pelo Drizzle Kit
 │   ├── src/
-│   │   ├── app.ts                   # Fábrica buildApp() reutilizável (Fastify + Socket.IO)
+│   │   ├── app.ts                   # Fábrica buildApp() (Fastify + Socket.IO)
 │   │   ├── server.ts                # Entrypoint HTTP + WebSocket (PORT padrão 3333)
 │   │   ├── db/                      # Pool pg, cliente Drizzle (local e Neon SSL) e schema
 │   │   ├── domain/                  # Motor de dados, parser/exportador Markdown e Fog of Information
@@ -40,11 +43,16 @@ scene-pulse/
 │   │   ├── security/                # inviteCode, hash scrypt de gmSecret e tokens HMAC-SHA256
 │   │   └── services/                # Regras de aplicação (SessionService) e loader de demo
 │   ├── tests/                       # Testes unitários e tests/integration/ (HTTP + Socket.IO)
-│   ├── .env.example
-│   ├── drizzle.config.ts
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vitest.config.ts
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── page.tsx             # Lobby (Demo 1-clique, Criar Sala, Entrar com ?join=)
+│   │   │   └── session/[inviteCode]/page.tsx  # Consola da sala em tempo real
+│   │   ├── components/              # LobbyClient + componentes táticos em components/session/
+│   │   └── lib/                     # Tipos, temas de clima, geometria SVG, API client e sessionStorage
+│   ├── tests/                       # Testes unitários Vitest do frontend
+│   └── .env.example
 ├── docs/
 │   └── examples/
 │       └── operacao-corte-de-sinal.md
@@ -54,22 +62,65 @@ scene-pulse/
 
 ---
 
-## Como Rodar em Desenvolvimento
+## Como Correr Backend + Frontend em Paralelo
+
+### Pré-requisitos
+- **Node.js 20+** e **npm**
+- *(Opcional)* **Docker** para PostgreSQL 16 local (`docker compose up -d`), ou uma base de dados **Neon** com SSL. Sem `DATABASE_URL`, o backend arranca automaticamente em modo memória para testes rápidos.
+
+### 1. Instalar dependências e configurar `.env`
 
 ```bash
+# Backend
 cd backend
 cp .env.example .env
 npm install
+
+# Frontend (a partir da raiz)
+cd ../frontend
+cp .env.example .env.local
+npm install
+```
+
+### 2. Iniciar os dois servidores em paralelo
+
+Abra dois terminais:
+
+```bash
+# Terminal 1 — Backend (http://localhost:3333)
+cd backend
 npm run dev
 ```
 
-- Se `DATABASE_URL` estiver definida no `.env` (PostgreSQL local via `docker compose up -d` ou Neon com SSL), o backend inicia em modo `postgres`.
-- Se `DATABASE_URL` estiver ausente fora de produção, o backend inicia automaticamente em modo `memory` (`InMemorySessionRepository`) emitindo um aviso explícito no log.
-- Para aplicar migrações SQL no PostgreSQL configurado:
+```bash
+# Terminal 2 — Frontend (http://localhost:3000)
+cd frontend
+npm run dev
+```
 
+Depois, abra `http://localhost:3000`:
+1. Clique em **"Iniciar Demo em 1 Clique"** para abrir a mesa como **Mestre**.
+2. Clique em **"Copiar Link de Jogador"** na barra superior e abra o link num **segundo separador** do mesmo navegador.
+3. Teste a troca de clima, relógios públicos vs. ocultos (`Só Mestre`) e rolagens ao vivo entre os dois separadores!
+
+---
+
+## Como Rodar os Testes e Verificações
+
+### Backend
 ```bash
 cd backend
-npm run db:migrate
+npm run typecheck
+npm test
+npm run build
+```
+
+### Frontend
+```bash
+cd frontend
+npm run typecheck
+npm test
+npm run build
 ```
 
 ---
@@ -79,49 +130,18 @@ npm run db:migrate
 | Método | Rota | Acesso | Descrição |
 | --- | --- | --- | --- |
 | `GET` | `/health` | Público | Retorna `{ status: "ok", storage: "postgres" \| "memory", timestamp }`. |
-| `POST` | `/api/sessions` | Público | Cria sessão (`title`, `systemName`, `gmNickname`, `markdown?`). Devolve `{ session, gmSecret, token, warnings }` (`gmSecret` só é exibido aqui). |
+| `POST` | `/api/sessions` | Público | Cria sessão (`title`, `systemName`, `gmNickname`, `markdown?`). Devolve `{ session, gmSecret, token, warnings }`. |
 | `POST` | `/api/sessions/demo` | Público | Cria sessão demo a partir de `docs/examples/operacao-corte-de-sinal.md`. Devolve `{ session, gmSecret, gmToken, playerInviteCode }`. |
-| `POST` | `/api/sessions/:inviteCode/join` | Público | Entra como `player` (`nickname`) ou `gm` (`nickname` + `gmSecret`). Devolve `{ token, participant, state }` já filtrado pelo papel. |
-| `GET` | `/api/sessions/:inviteCode` | Bearer Token | Retorna snapshot da sessão filtrado por `projectSessionForRole`. |
-| `POST` | `/api/sessions/:inviteCode/import-markdown` | Apenas Mestre | Importa cenas e relógios via `parseCampaignMarkdown`, faz broadcast filtrado e devolve `{ state, warnings }`. (`403` para jogadores). |
-| `GET` | `/api/sessions/:inviteCode/export-markdown` | Bearer Token | Exporta a sessão em Markdown pronto para Obsidian. `?includePrivate=true` é exclusivo do Mestre (`403` para jogadores). |
+| `POST` | `/api/sessions/:inviteCode/join` | Público | Entra como `player` (`nickname`) ou `gm` (`nickname` + `gmSecret`). Devolve `{ token, participant, state }` filtrado. |
+| `GET` | `/api/sessions/:inviteCode` | Bearer Token | Retorna snapshot filtrado por `projectSessionForRole`. |
+| `POST` | `/api/sessions/:inviteCode/import-markdown` | Apenas Mestre | Importa cenas e relógios via `parseCampaignMarkdown`, faz broadcast filtrado e devolve `{ state, warnings }`. |
+| `GET` | `/api/sessions/:inviteCode/export-markdown` | Bearer Token | Exporta a sessão em `.md` pronto para Obsidian. `?includePrivate=true` é exclusivo do Mestre (`403` para jogadores). |
 
 ---
 
 ## Eventos em Tempo Real (Socket.IO)
 
-A autenticação ocorre via `socket.handshake.auth.token` com o mesmo token HMAC-SHA256 da API REST. Cada socket entra apenas na sala do seu papel (`session:<sessionId>:gm` ou `session:<sessionId>:players`).
+Autenticação via `socket.handshake.auth.token` com salas separadas por papel (`session:<sessionId>:gm` e `session:<sessionId>:players`).
 
-### Cliente → Servidor (todos validados com Zod e callback `ack`)
-
-| Evento | Permissão | Payload |
-| --- | --- | --- |
-| `scene:activate` | Apenas Mestre | `{ sceneId }` — ativa cena, atualiza `currentMood` e registra `scene_changed`. |
-| `mood:set` | Apenas Mestre | `{ mood: "prep" \| "infiltration" \| "alert" \| "escape" }` |
-| `clock:create` | Apenas Mestre | `{ title, segments: 4 \| 6 \| 8, visibility: "public" \| "hidden" }` |
-| `clock:tick` | Apenas Mestre | `{ clockId, delta: 1 \| -1 }` — grava `clock_updated` (`gm_only` se relógio for oculto). |
-| `clock:toggleVisibility` | Apenas Mestre | `{ clockId }` — alterna `public` ↔ `hidden` e ressincroniza estado filtrado. |
-| `clock:delete` | Apenas Mestre | `{ clockId }` |
-| `dice:roll` | Mestre ou Jogador | `{ mode: "narrative", poolSize, position, effect, label?, secret? }` ou `{ mode: "standard", expression, label?, secret? }`. `secret: true` é exclusivo do Mestre. |
-| `note:add` | Mestre ou Jogador | `{ text, visibility?: "public" \| "gm_only" }`. `gm_only` é exclusivo do Mestre. |
-
-### Servidor → Cliente (com Fog of Information)
-
-- `participants:updated` — presença online (`isOnline`, `lastSeenAt`).
-- `session:updated` — snapshot completo filtrado para o papel da sala.
-- `scene:activated` — cena ativa (`gmNotes` removido na sala `:players`).
-- `mood:updated` — atualização imediata de `currentMood`.
-- `clock:created`, `clock:updated`, `clock:deleted` — relógios `hidden` são enviados **exclusivamente** para `:gm`.
-- `event:created` e `dice:rolled` — eventos `gm_only` são enviados **exclusivamente** para `:gm`.
-
----
-
-## Como Rodar os Testes e Checagem de Tipos
-
-```bash
-cd backend
-npm run typecheck
-npm test
-```
-
-Todos os testes unitários e de integração (HTTP + Socket.IO real) executam sem necessidade de banco externo.
+- **Cliente → Servidor:** `scene:activate`, `mood:set`, `clock:create`, `clock:tick`, `clock:toggleVisibility`, `clock:delete`, `dice:roll`, `note:add`.
+- **Servidor → Cliente:** `participants:updated`, `session:updated`, `scene:activated`, `mood:updated`, `clock:created`, `clock:updated`, `clock:deleted`, `event:created`, `dice:rolled`.
