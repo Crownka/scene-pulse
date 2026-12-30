@@ -6,16 +6,20 @@ Console colaborativo em tempo real para mesas de RPG narrativas, com foco em **r
 
 ## Visão da Arquitetura
 
-O repositório é estruturado como um monorepo enxuto preparado para evoluir em etapas:
+O repositório é estruturado como um monorepo evoluído em etapas:
 
-- **Etapa 1 (atual — Fundação & Domínio):**
+- **Etapa 1 (concluída — Fundação & Domínio):**
   - Schema relacional PostgreSQL com **Drizzle ORM** e migração SQL inicial compatível com Postgres local (Docker) e **Neon (PostgreSQL com SSL)**.
-  - Parser e exportador **Markdown-First** resiliente a linhas malformadas (coleta de `warnings[]` estruturados) e pronto para Obsidian.
-  - Motor autoritativo de dados (`rollNarrativePool` para reserva narrativa `d6` e `rollStandardDice` para rolagens livres) com RNG injetável.
-  - Filtro puro de **Fog of Information** (`projectSessionForRole`) que remove qualquer segredo do Mestre antes de enviar estado para jogadores (e nunca expõe `gmSecretHash`).
-  - Suíte completa de testes unitários com **Vitest**.
-- **Etapa 2 (próxima):** API HTTP com Fastify + WebSockets em tempo real para sessões colaborativas.
-- **Etapa 3 (futura):** Frontend interativo para Mestre e Jogadores.
+  - Parser e exportador **Markdown-First** resiliente a linhas malformadas (`warnings[]`) e pronto para Obsidian.
+  - Motor autoritativo de dados (`rollNarrativePool` e `rollStandardDice`) com RNG injetável.
+  - Filtro puro de **Fog of Information** (`projectSessionForRole`).
+- **Etapa 2 (concluída — API REST + Tempo Real + Integração):**
+  - Camada de repositório desacoplada (`SessionRepository`) com implementações `PostgresSessionRepository` (Drizzle) e `InMemorySessionRepository` (testes e dev local sem banco).
+  - Segurança de segredos e tokens: `inviteCode` de 6 caracteres sem ambiguidade (`0/O`, `1/I`), `gmSecret` armazenado apenas com `scrypt` + salt + `timingSafeEqual`, e tokens assinados via **HMAC-SHA256**.
+  - API REST **Fastify** com `@fastify/cors`, validação **Zod** e endpoints de criação, demo, entrada, importação e exportação Markdown.
+  - Motor em tempo real **Socket.IO** com separação real de salas (`session:<id>:gm` vs. `session:<id>:players`), presença online e broadcasts filtrados sem vazamento de segredos do Mestre.
+  - Suíte completa de testes unitários e de integração (HTTP via `app.inject` e Socket.IO real com dois clientes).
+- **Etapa 3 (próxima):** Frontend interativo em Next.js para Mestre e Jogadores.
 
 ---
 
@@ -24,24 +28,18 @@ O repositório é estruturado como um monorepo enxuto preparado para evoluir em 
 ```text
 scene-pulse/
 ├── backend/
-│   ├── drizzle/                 # Migrações SQL geradas pelo Drizzle Kit
+│   ├── drizzle/                     # Migrações SQL geradas pelo Drizzle Kit
 │   ├── src/
-│   │   ├── db/
-│   │   │   ├── index.ts         # Pool pg + cliente Drizzle (local e Neon SSL)
-│   │   │   └── schema.ts        # Tabelas, enums, FKs e check constraints
-│   │   ├── domain/
-│   │   │   ├── dice/
-│   │   │   │   └── diceEngine.ts
-│   │   │   ├── markdown/
-│   │   │   │   ├── parseCampaignMarkdown.ts
-│   │   │   │   ├── exportSessionMarkdown.ts
-│   │   │   │   └── index.ts
-│   │   │   ├── session/
-│   │   │   │   ├── types.ts
-│   │   │   │   └── visibilityFilter.ts
-│   │   │   └── index.ts
-│   │   └── index.ts
-│   ├── tests/                   # Testes unitários Vitest
+│   │   ├── app.ts                   # Fábrica buildApp() reutilizável (Fastify + Socket.IO)
+│   │   ├── server.ts                # Entrypoint HTTP + WebSocket (PORT padrão 3333)
+│   │   ├── db/                      # Pool pg, cliente Drizzle (local e Neon SSL) e schema
+│   │   ├── domain/                  # Motor de dados, parser/exportador Markdown e Fog of Information
+│   │   ├── http/                    # Rotas REST Fastify, autenticação Bearer e error handler
+│   │   ├── realtime/                # Motor Socket.IO, salas separadas (:gm / :players) e presença
+│   │   ├── repositories/            # Interface SessionRepository, Postgres e InMemory
+│   │   ├── security/                # inviteCode, hash scrypt de gmSecret e tokens HMAC-SHA256
+│   │   └── services/                # Regras de aplicação (SessionService) e loader de demo
+│   ├── tests/                       # Testes unitários e tests/integration/ (HTTP + Socket.IO)
 │   ├── .env.example
 │   ├── drizzle.config.ts
 │   ├── package.json
@@ -50,44 +48,24 @@ scene-pulse/
 ├── docs/
 │   └── examples/
 │       └── operacao-corte-de-sinal.md
-├── docker-compose.yml           # PostgreSQL 16 local opcional
+├── docker-compose.yml               # PostgreSQL 16 local opcional
 └── README.md
 ```
 
 ---
 
-## Pré-requisitos
-
-- **Node.js 20+** e **npm**
-- **Docker** (opcional, apenas se quiser subir o PostgreSQL 16 localmente) ou uma instância gerenciada no **Neon**.
-
----
-
-## Configuração de Banco de Dados (Local ou Neon)
-
-1. Copie o arquivo de ambiente do backend:
+## Como Rodar em Desenvolvimento
 
 ```bash
-cp backend/.env.example backend/.env
+cd backend
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-2. Escolha uma das opções em `backend/.env`:
-
-- **PostgreSQL local via Docker:**
-  ```bash
-  docker compose up -d
-  ```
-  ```env
-  DATABASE_URL=postgresql://scene_pulse:scene_pulse@localhost:5432/scene_pulse
-  ```
-
-- **Neon (PostgreSQL serverless com SSL):**
-  ```env
-  DATABASE_URL=postgresql://USER:PASSWORD@ep-exemplo-123456.us-east-2.aws.neon.tech/neondb?sslmode=require
-  ```
-  O cliente em `backend/src/db/index.ts` detecta automaticamente URLs Neon (`*.neon.tech`) ou parâmetros `sslmode=require` / `verify-ca` / `verify-full` e ativa SSL no driver `pg`. Você também pode forçar o comportamento com `DATABASE_SSL=true` ou `DATABASE_SSL=false`.
-
-3. Para aplicar a migração SQL em um banco configurado:
+- Se `DATABASE_URL` estiver definida no `.env` (PostgreSQL local via `docker compose up -d` ou Neon com SSL), o backend inicia em modo `postgres`.
+- Se `DATABASE_URL` estiver ausente fora de produção, o backend inicia automaticamente em modo `memory` (`InMemorySessionRepository`) emitindo um aviso explícito no log.
+- Para aplicar migrações SQL no PostgreSQL configurado:
 
 ```bash
 cd backend
@@ -96,44 +74,54 @@ npm run db:migrate
 
 ---
 
-## Como Rodar os Testes e Checagem de Tipos
+## Endpoints REST (Fastify)
 
-Os testes unitários da Etapa 1 não precisam de banco ativo (são 100% isolados e determinísticos):
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Público | Retorna `{ status: "ok", storage: "postgres" \| "memory", timestamp }`. |
+| `POST` | `/api/sessions` | Público | Cria sessão (`title`, `systemName`, `gmNickname`, `markdown?`). Devolve `{ session, gmSecret, token, warnings }` (`gmSecret` só é exibido aqui). |
+| `POST` | `/api/sessions/demo` | Público | Cria sessão demo a partir de `docs/examples/operacao-corte-de-sinal.md`. Devolve `{ session, gmSecret, gmToken, playerInviteCode }`. |
+| `POST` | `/api/sessions/:inviteCode/join` | Público | Entra como `player` (`nickname`) ou `gm` (`nickname` + `gmSecret`). Devolve `{ token, participant, state }` já filtrado pelo papel. |
+| `GET` | `/api/sessions/:inviteCode` | Bearer Token | Retorna snapshot da sessão filtrado por `projectSessionForRole`. |
+| `POST` | `/api/sessions/:inviteCode/import-markdown` | Apenas Mestre | Importa cenas e relógios via `parseCampaignMarkdown`, faz broadcast filtrado e devolve `{ state, warnings }`. (`403` para jogadores). |
+| `GET` | `/api/sessions/:inviteCode/export-markdown` | Bearer Token | Exporta a sessão em Markdown pronto para Obsidian. `?includePrivate=true` é exclusivo do Mestre (`403` para jogadores). |
+
+---
+
+## Eventos em Tempo Real (Socket.IO)
+
+A autenticação ocorre via `socket.handshake.auth.token` com o mesmo token HMAC-SHA256 da API REST. Cada socket entra apenas na sala do seu papel (`session:<sessionId>:gm` ou `session:<sessionId>:players`).
+
+### Cliente → Servidor (todos validados com Zod e callback `ack`)
+
+| Evento | Permissão | Payload |
+| --- | --- | --- |
+| `scene:activate` | Apenas Mestre | `{ sceneId }` — ativa cena, atualiza `currentMood` e registra `scene_changed`. |
+| `mood:set` | Apenas Mestre | `{ mood: "prep" \| "infiltration" \| "alert" \| "escape" }` |
+| `clock:create` | Apenas Mestre | `{ title, segments: 4 \| 6 \| 8, visibility: "public" \| "hidden" }` |
+| `clock:tick` | Apenas Mestre | `{ clockId, delta: 1 \| -1 }` — grava `clock_updated` (`gm_only` se relógio for oculto). |
+| `clock:toggleVisibility` | Apenas Mestre | `{ clockId }` — alterna `public` ↔ `hidden` e ressincroniza estado filtrado. |
+| `clock:delete` | Apenas Mestre | `{ clockId }` |
+| `dice:roll` | Mestre ou Jogador | `{ mode: "narrative", poolSize, position, effect, label?, secret? }` ou `{ mode: "standard", expression, label?, secret? }`. `secret: true` é exclusivo do Mestre. |
+| `note:add` | Mestre ou Jogador | `{ text, visibility?: "public" \| "gm_only" }`. `gm_only` é exclusivo do Mestre. |
+
+### Servidor → Cliente (com Fog of Information)
+
+- `participants:updated` — presença online (`isOnline`, `lastSeenAt`).
+- `session:updated` — snapshot completo filtrado para o papel da sala.
+- `scene:activated` — cena ativa (`gmNotes` removido na sala `:players`).
+- `mood:updated` — atualização imediata de `currentMood`.
+- `clock:created`, `clock:updated`, `clock:deleted` — relógios `hidden` são enviados **exclusivamente** para `:gm`.
+- `event:created` e `dice:rolled` — eventos `gm_only` são enviados **exclusivamente** para `:gm`.
+
+---
+
+## Como Rodar os Testes e Checagem de Tipos
 
 ```bash
 cd backend
-npm install
 npm run typecheck
 npm test
 ```
 
-Para executar os testes em modo observação durante o desenvolvimento:
-
-```bash
-cd backend
-npm run test:watch
-```
-
----
-
-## Formato Markdown-First
-
-Um exemplo completo de roteiro pronto para importação está em [`docs/examples/operacao-corte-de-sinal.md`](docs/examples/operacao-corte-de-sinal.md).
-
-```markdown
----
-title: Operação Corte de Sinal
-system: Blades in the Dark
----
-
-## Cenas
-- [prep] Briefing no Galpão 14 | audio: https://exemplo.audio/rain-noir.mp3 | notas: O contato está nervoso e esconde uma escuta.
-- [infiltration] Subsolo da Torre de Transmissão | audio: https://exemplo.audio/dark-hum.mp3 | notas: Dois guardas fazem ronda a cada 4 minutos.
-- [alert] Sirenes no Corredor de Servidores | notas: Equipe tática chega quando o relógio de Alerta encher.
-- [escape] Fuga pelos Telhados sob Chuva | audio: https://exemplo.audio/chase-synth.mp3
-
-## Relógios
-- [6] Quebrar a Criptografia da Antena (public)
-- [4] Alerta da Segurança Corporativa (público)
-- [8] Sabotagem Silenciosa do Informante (oculto)
-```
+Todos os testes unitários e de integração (HTTP + Socket.IO real) executam sem necessidade de banco externo.
