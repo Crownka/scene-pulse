@@ -292,7 +292,7 @@ export function EventFeed({
       <div className="mb-3 flex-1 space-y-2 overflow-y-auto pr-1 max-h-[460px]">
         {events.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 bg-surface/40 px-3 py-8 text-center text-xs text-slate-500">
-            Nenhum evento registado ainda. Rolagens, trocas de cena e notas
+            Nenhum evento registrado ainda. Rolagens, trocas de cena e notas
             aparecem aqui em tempo real.
           </div>
         ) : (

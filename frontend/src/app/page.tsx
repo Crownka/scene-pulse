@@ -6,7 +6,7 @@ export default function HomePage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-obsidian text-sm text-slate-400">
-          A carregar Scene Pulse...
+          Carregando Scene Pulse...
         </div>
       }
     >

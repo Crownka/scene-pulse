@@ -44,7 +44,7 @@ export function ImportMarkdownModal({
       setError(null);
       setResultWarnings(null);
     } catch {
-      setError('Não foi possível ler o ficheiro selecionado.');
+      setError('Não foi possível ler o arquivo selecionado.');
     } finally {
       event.target.value = '';
     }
@@ -123,7 +123,7 @@ export function ImportMarkdownModal({
             </span>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-surface px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-400/50 hover:text-white">
               <Upload className="h-3.5 w-3.5 text-cyan-400" />
-              Carregar ficheiro .md
+              Carregar arquivo .md
               <input
                 type="file"
                 accept=".md,.markdown,.txt"
@@ -182,7 +182,7 @@ export function ImportMarkdownModal({
               disabled={loading || !markdown.trim()}
               className="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? 'A importar...' : 'Importar para a Sala'}
+              {loading ? 'Importando...' : 'Importar para a Sala'}
             </button>
           </div>
         </form>

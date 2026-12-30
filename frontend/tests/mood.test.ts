@@ -17,6 +17,9 @@ describe('mood themes', () => {
       expect(theme.accentGlowRgba).toContain('rgba(');
       expect(theme.topBarClass.length).toBeGreaterThan(0);
       expect(theme.badgeClass.length).toBeGreaterThan(0);
+      expect(theme.poolSelectedClass.length).toBeGreaterThan(0);
+      expect(theme.rollButtonClass.length).toBeGreaterThan(0);
+      expect(theme.iconAccentClass.length).toBeGreaterThan(0);
 
       accentHexes.add(theme.accentHex);
       labels.add(theme.label);
@@ -26,17 +29,25 @@ describe('mood themes', () => {
     expect(labels.size).toBe(4);
   });
 
-  it('maps expected Portuguese labels and color families', () => {
+  it('maps expected Portuguese labels and color families across badges and dice controls', () => {
     expect(getMoodTheme('prep').label).toBe('Preparação');
     expect(getMoodTheme('prep').badgeClass).toContain('cyan');
+    expect(getMoodTheme('prep').rollButtonClass).toContain('cyan');
+    expect(getMoodTheme('prep').poolSelectedClass).toContain('cyan');
 
     expect(getMoodTheme('infiltration').label).toBe('Infiltração');
     expect(getMoodTheme('infiltration').badgeClass).toContain('emerald');
+    expect(getMoodTheme('infiltration').rollButtonClass).toContain('emerald');
+    expect(getMoodTheme('infiltration').poolSelectedClass).toContain('emerald');
 
     expect(getMoodTheme('alert').label).toBe('Alerta');
     expect(getMoodTheme('alert').badgeClass).toContain('amber');
+    expect(getMoodTheme('alert').rollButtonClass).toContain('amber');
+    expect(getMoodTheme('alert').poolSelectedClass).toContain('amber');
 
     expect(getMoodTheme('escape').label).toBe('Fuga');
     expect(getMoodTheme('escape').badgeClass).toContain('rose');
+    expect(getMoodTheme('escape').rollButtonClass).toContain('rose');
+    expect(getMoodTheme('escape').poolSelectedClass).toContain('rose');
   });
 });

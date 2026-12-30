@@ -3,7 +3,12 @@
 import { Dices, EyeOff, Info, Minus, Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { EFFECT_LABELS, POSITION_LABELS } from '@/lib/dice';
-import type { NarrativeEffect, NarrativePosition } from '@/lib/types';
+import { getMoodTheme } from '@/lib/mood';
+import type {
+  NarrativeEffect,
+  NarrativePosition,
+  SceneMood,
+} from '@/lib/types';
 
 export type DiceRollClientInput =
   | {
@@ -24,12 +29,19 @@ export type DiceRollClientInput =
 interface DiceRollerProps {
   isGm: boolean;
   connected: boolean;
+  currentMood: SceneMood;
   onRoll: (input: DiceRollClientInput) => Promise<void>;
 }
 
 const STANDARD_SHORTCUTS = ['1d20', '2d6', '1d100', '3d6+2'] as const;
 
-export function DiceRoller({ isGm, connected, onRoll }: DiceRollerProps) {
+export function DiceRoller({
+  isGm,
+  connected,
+  currentMood,
+  onRoll,
+}: DiceRollerProps) {
+  const moodTheme = getMoodTheme(currentMood);
   const [tab, setTab] = useState<'narrative' | 'standard'>('narrative');
 
   // Narrative state
@@ -88,7 +100,9 @@ export function DiceRoller({ isGm, connected, onRoll }: DiceRollerProps) {
     <section className="rounded-2xl border border-white/10 bg-graphite/95 p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Dices className="h-4 w-4 text-cyan-300" />
+          <Dices
+            className={`h-4 w-4 transition-colors duration-300 ${moodTheme.iconAccentClass}`}
+          />
           <h2 className="text-xs font-semibold tracking-wider text-slate-100 uppercase">
             Rolador Autoritativo
           </h2>
@@ -147,9 +161,9 @@ export function DiceRoller({ isGm, connected, onRoll }: DiceRollerProps) {
                     key={n}
                     type="button"
                     onClick={() => setPoolSize(n)}
-                    className={`rounded-lg border py-1.5 font-mono text-xs font-semibold transition ${
+                    className={`rounded-lg border py-1.5 font-mono text-xs font-semibold transition-all duration-300 ${
                       poolSize === n
-                        ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100'
+                        ? moodTheme.poolSelectedClass
                         : 'border-white/10 bg-obsidian text-slate-300 hover:border-white/25'
                     }`}
                   >
@@ -310,11 +324,11 @@ export function DiceRoller({ isGm, connected, onRoll }: DiceRollerProps) {
         <button
           type="submit"
           disabled={!connected || rolling}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/20 py-2 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-50"
+          className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border py-2 text-xs font-semibold transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${moodTheme.rollButtonClass}`}
         >
           <Dices className="h-4 w-4" />
           {rolling
-            ? 'A rolar no servidor...'
+            ? 'Rolando no servidor...'
             : tab === 'narrative'
               ? `Rolar ${poolSize === 0 ? '0d (2d6 menor)' : `${poolSize}d6`}`
               : `Rolar ${expression.trim() || 'dados'}`}

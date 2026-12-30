@@ -83,7 +83,7 @@ export function LobbyClient() {
       setDemoError(
         error instanceof ApiClientError
           ? error.message
-          : 'Não foi possível contactar o servidor. Verifique se o backend está ativo.',
+          : 'Não foi possível conectar ao servidor. Verifique se o backend está ativo.',
       );
     } finally {
       setDemoLoading(false);
@@ -100,7 +100,7 @@ export function LobbyClient() {
       setMarkdown(text);
       setMarkdownOpen(true);
     } catch {
-      setCreateError('Não foi possível ler o ficheiro Markdown selecionado.');
+      setCreateError('Não foi possível ler o arquivo Markdown selecionado.');
     } finally {
       event.target.value = '';
     }
@@ -165,15 +165,15 @@ export function LobbyClient() {
 
     const code = normalizeInviteCode(inviteCode);
     if (!code) {
-      setJoinError('Introduza o código de convite da sala.');
+      setJoinError('Informe o código de convite da sala.');
       return;
     }
     if (!nickname.trim()) {
-      setJoinError('Introduza o seu apelido para entrar na mesa.');
+      setJoinError('Informe seu apelido para entrar na mesa.');
       return;
     }
     if (joinAsGm && !gmSecret.trim()) {
-      setJoinError('Introduza a chave secreta (gmSecret) para entrar como Mestre.');
+      setJoinError('Informe a chave secreta (gmSecret) para entrar como Mestre.');
       return;
     }
 
@@ -223,7 +223,7 @@ export function LobbyClient() {
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium tracking-wider text-cyan-200 uppercase">
               <Radio className="h-3.5 w-3.5 text-cyan-400" />
-              Consola de Direção Narrativa em Tempo Real
+              Console de Direção Narrativa em Tempo Real
             </div>
             <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               Scene <span className="text-cyan-400">Pulse</span>
@@ -238,7 +238,7 @@ export function LobbyClient() {
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-graphite/90 px-2.5 py-1.5">
               <Shield className="h-3.5 w-3.5 text-emerald-400" />
-              Sessão isolada por separador
+              Sessão isolada por aba
             </span>
           </div>
         </header>
@@ -258,7 +258,7 @@ export function LobbyClient() {
               <p className="max-w-2xl text-sm text-slate-300">
                 Cria uma mesa pronta com 5 cenas em todos os climas, 3 relógios
                 públicos e 2 relógios secretos do Mestre. Abra depois o link de
-                jogador num segundo separador para ver o{' '}
+                jogador em uma segunda aba para ver o{' '}
                 <span className="text-white">Fog of Information</span> em tempo real.
               </p>
               {demoError && (
@@ -274,7 +274,7 @@ export function LobbyClient() {
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-cyan-300/60 bg-cyan-400 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.3)] transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Play className="h-4 w-4 fill-current" />
-              {demoLoading ? 'A preparar mesa...' : 'Iniciar Demo em 1 Clique'}
+              {demoLoading ? 'Preparando mesa...' : 'Iniciar Demo em 1 Clique'}
             </button>
           </div>
         </section>
@@ -296,16 +296,16 @@ export function LobbyClient() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-white">
-                    Entrar numa Sala
+                    Entrar em uma Sala
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Use o código de 6 caracteres partilhado pelo Mestre.
+                    Use o código de 6 caracteres compartilhado pelo Mestre.
                   </p>
                 </div>
               </div>
               {joinFromUrl && (
                 <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
-                  Convite detetado
+                  Convite detectado
                 </span>
               )}
             </div>
@@ -393,7 +393,7 @@ export function LobbyClient() {
                 disabled={joinLoading}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {joinLoading ? 'A entrar...' : joinAsGm ? 'Entrar como Mestre' : 'Entrar como Jogador'}
+                {joinLoading ? 'Entrando...' : joinAsGm ? 'Entrar como Mestre' : 'Entrar como Jogador'}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>
@@ -503,7 +503,7 @@ export function LobbyClient() {
                   <div className="space-y-2.5 border-t border-white/10 p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-slate-400">
-                        Cole o texto abaixo ou carregue um ficheiro{' '}
+                        Cole o texto abaixo ou carregue um arquivo{' '}
                         <code className="text-slate-300">.md</code>
                       </span>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-graphite px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-cyan-400/50 hover:text-white">
@@ -521,7 +521,7 @@ export function LobbyClient() {
                       rows={6}
                       value={markdown}
                       onChange={(e) => setMarkdown(e.target.value)}
-                      placeholder={`---\ntitle: Minha Operação\nsystem: Forged in the Dark\n---\n\n## Cenas\n- [prep] Briefing | notas: Segredo do contacto\n\n## Relógios\n- [6] Alarme da Torre (public)\n- [4] Traição Oculta (oculto)`}
+                      placeholder={`---\ntitle: Minha Operação\nsystem: Forged in the Dark\n---\n\n## Cenas\n- [prep] Briefing | notas: Segredo do contato\n\n## Relógios\n- [6] Alarme da Torre (public)\n- [4] Traição Oculta (oculto)`}
                       className="w-full rounded-lg border border-white/10 bg-obsidian p-3 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-400/60 focus:outline-none"
                     />
                   </div>
@@ -575,7 +575,7 @@ export function LobbyClient() {
                 disabled={createLoading}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/45 bg-cyan-500/20 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {createLoading ? 'A criar sala...' : 'Criar Sala como Mestre'}
+                {createLoading ? 'Criando sala...' : 'Criar Sala como Mestre'}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </form>

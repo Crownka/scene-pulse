@@ -7,6 +7,7 @@ import {
   applyMoodUpdated,
   applyParticipantsUpdated,
   applySceneActivated,
+  formatRoleBadgeLabel,
   isSafeHttpUrl,
 } from '../src/lib/sessionState';
 import type { SessionSnapshot } from '../src/lib/types';
@@ -136,7 +137,7 @@ describe('sessionState client reducers and URL safety', () => {
     expect(state.clocks).toHaveLength(0);
   });
 
-  it('allows only http:// and https:// URLs for scene audio shortcuts', () => {
+  it('allows only http:// and https:// URLs for scene audio shortcuts and formats role badges cleanly', () => {
     expect(isSafeHttpUrl('https://cdn.example.com/rain.mp3')).toBe(true);
     expect(isSafeHttpUrl('http://localhost:8080/track.ogg')).toBe(true);
     expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false);
@@ -144,5 +145,12 @@ describe('sessionState client reducers and URL safety', () => {
     expect(isSafeHttpUrl('file:///etc/passwd')).toBe(false);
     expect(isSafeHttpUrl(null)).toBe(false);
     expect(isSafeHttpUrl('')).toBe(false);
+
+    // Role badge avoids redundant "Mestre · Mestre"
+    expect(formatRoleBadgeLabel('gm', 'Mestre')).toBe('Mestre');
+    expect(formatRoleBadgeLabel('gm', '  mestre  ')).toBe('Mestre');
+    expect(formatRoleBadgeLabel('gm', 'MESTRE')).toBe('Mestre');
+    expect(formatRoleBadgeLabel('gm', 'Kael')).toBe('Mestre · Kael');
+    expect(formatRoleBadgeLabel('player', 'Nadia')).toBe('Jogador · Nadia');
   });
 });

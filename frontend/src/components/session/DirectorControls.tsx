@@ -36,7 +36,7 @@ export function DirectorControls({
         <div className="flex items-center gap-2">
           <Radio className="h-4 w-4 text-amber-300" />
           <h2 className="text-sm font-semibold tracking-wider text-slate-100 uppercase">
-            Controlos de Direção
+            Controles de Direção
           </h2>
           <span className="rounded border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200 uppercase">
             Mestre

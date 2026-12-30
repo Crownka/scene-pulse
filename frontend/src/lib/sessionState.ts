@@ -1,6 +1,7 @@
 import type {
   Clock,
   Participant,
+  ParticipantRole,
   Scene,
   SceneMood,
   SessionEvent,
@@ -138,9 +139,23 @@ export function formatEventClockTime(iso: string): string {
   if (Number.isNaN(date.getTime())) {
     return '--:--';
   }
-  return date.toLocaleTimeString('pt-PT', {
+  return date.toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   });
+}
+
+export function formatRoleBadgeLabel(
+  role: ParticipantRole,
+  nickname: string,
+): string {
+  const trimmed = nickname.trim();
+  if (role === 'gm') {
+    if (trimmed.length === 0 || trimmed.toLowerCase() === 'mestre') {
+      return 'Mestre';
+    }
+    return `Mestre · ${trimmed}`;
+  }
+  return trimmed.length > 0 ? `Jogador · ${trimmed}` : 'Jogador';
 }

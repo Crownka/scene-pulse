@@ -28,11 +28,11 @@ export function InlineJoinCard({ inviteCode, onJoined }: InlineJoinCardProps) {
     setError(null);
 
     if (!nickname.trim()) {
-      setError('Introduza o seu apelido para entrar na mesa.');
+      setError('Informe seu apelido para entrar na mesa.');
       return;
     }
     if (joinAsGm && !gmSecret.trim()) {
-      setError('Introduza a chave secreta do Mestre (gmSecret).');
+      setError('Informe a chave secreta do Mestre (gmSecret).');
       return;
     }
 
@@ -90,7 +90,7 @@ export function InlineJoinCard({ inviteCode, onJoined }: InlineJoinCardProps) {
               Entrar na Sala {normalizedCode}
             </h1>
             <p className="text-xs text-slate-400">
-              A sua sessão fica isolada neste separador do navegador.
+              Sua sessão fica isolada nesta aba do navegador.
             </p>
           </div>
         </div>
@@ -152,7 +152,7 @@ export function InlineJoinCard({ inviteCode, onJoined }: InlineJoinCardProps) {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/20 py-2.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/30 disabled:opacity-50"
           >
             {loading
-              ? 'A entrar...'
+              ? 'Entrando...'
               : joinAsGm
                 ? 'Entrar como Mestre'
                 : 'Entrar na Mesa'}

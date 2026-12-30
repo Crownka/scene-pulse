@@ -172,7 +172,7 @@ export function ClocksPanel({
               disabled={submitting || !title.trim()}
               className="rounded-lg bg-cyan-400 px-4 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'A criar...' : 'Criar Relógio'}
+              {submitting ? 'Criando...' : 'Criar Relógio'}
             </button>
           </div>
         </form>

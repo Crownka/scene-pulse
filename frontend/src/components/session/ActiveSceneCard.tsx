@@ -96,7 +96,7 @@ export function ActiveSceneCard({
             src={safeAudioUrl}
             className="h-8 w-full"
           >
-            O seu navegador não suporta reprodução de áudio embutida.
+            Seu navegador não suporta reprodução de áudio embutida.
           </audio>
         </div>
       )}
@@ -119,7 +119,7 @@ export function ActiveSceneCard({
             </p>
           ) : (
             <p className="text-xs italic text-violet-300/70">
-              Esta cena não possui notas privadas registadas.
+              Esta cena não possui notas privadas registradas.
             </p>
           )}
         </div>

@@ -16,6 +16,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import { getMoodTheme } from '@/lib/mood';
+import { formatRoleBadgeLabel } from '@/lib/sessionState';
 import type {
   Participant,
   ParticipantRole,
@@ -50,6 +51,7 @@ export function SessionTopBar({
 
   const isGm = role === 'gm';
   const moodTheme = getMoodTheme(session.currentMood);
+  const roleBadgeLabel = formatRoleBadgeLabel(role, nickname);
 
   async function copyText(key: string, value: string) {
     try {
@@ -133,7 +135,7 @@ export function SessionTopBar({
               ) : (
                 <User className="h-3 w-3 text-slate-300" />
               )}
-              {isGm ? 'Mestre' : 'Jogador'} · {nickname}
+              {roleBadgeLabel}
             </span>
           </div>
 
@@ -152,7 +154,7 @@ export function SessionTopBar({
               ) : (
                 <WifiOff className="h-3 w-3 animate-pulse text-amber-400" />
               )}
-              {connected ? 'Ligado' : 'A reconectar...'}
+              {connected ? 'Conectado' : 'Reconectando...'}
             </span>
 
             {/* Invite code copy */}
@@ -207,7 +209,7 @@ export function SessionTopBar({
                       Chave Secreta do Mestre (gmSecret)
                     </p>
                     <p className="mb-2 text-[11px] text-slate-400">
-                      Use esta chave apenas para autenticar o Mestre noutro dispositivo ou separador.
+                      Use esta chave apenas para autenticar o Mestre em outro dispositivo ou aba.
                     </p>
                     <div className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-obsidian px-2.5 py-1.5">
                       <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-amber-100">
@@ -282,14 +284,14 @@ export function SessionTopBar({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-surface px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-white/30 hover:text-white disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5 text-cyan-300" />
-                {exporting ? 'A exportar...' : 'Exportar .md'}
+                {exporting ? 'Exportando...' : 'Exportar .md'}
               </button>
             )}
 
             <button
               type="button"
               onClick={onLeaveSession}
-              title="Sair deste separador"
+              title="Sair desta aba"
               className="inline-flex items-center justify-center rounded-lg border border-white/10 bg-graphite p-1.5 text-slate-400 transition hover:border-rose-400/40 hover:text-rose-200"
             >
               <LogOut className="h-3.5 w-3.5" />

@@ -235,7 +235,7 @@ export function SessionConsole({ inviteCode }: SessionConsoleProps) {
       return new Promise((resolve, reject) => {
         const socket = socketRef.current;
         if (!socket || !socket.connected) {
-          reject(new Error('Sem ligação em tempo real ao servidor.'));
+          reject(new Error('Sem conexão em tempo real com o servidor.'));
           return;
         }
         socket.emit(eventName, payload, (ack: SocketAck<T>) => {
@@ -362,7 +362,7 @@ export function SessionConsole({ inviteCode }: SessionConsoleProps) {
   if (!hydrated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-obsidian text-sm text-slate-400">
-        A inicializar consola...
+        Inicializando console...
       </div>
     );
   }
@@ -398,8 +398,8 @@ export function SessionConsole({ inviteCode }: SessionConsoleProps) {
         ) : (
           <p className="text-sm text-slate-400">
             {loadingSnapshot
-              ? `A sincronizar sala ${normalizedCode}...`
-              : 'A preparar consola em tempo real...'}
+              ? `Sincronizando sala ${normalizedCode}...`
+              : 'Preparando console em tempo real...'}
           </p>
         )}
       </div>
@@ -486,6 +486,7 @@ export function SessionConsole({ inviteCode }: SessionConsoleProps) {
             <DiceRoller
               isGm={isGm}
               connected={connected}
+              currentMood={snapshot.session.currentMood}
               onRoll={handleRollDice}
             />
 

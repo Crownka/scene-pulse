@@ -35,12 +35,15 @@ export function ClockCard({
       }`}
     >
       {/* Header badges */}
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold text-slate-100" title={clock.title}>
+      <div className="mb-3 flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <h3
+            className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-slate-100"
+            title={clock.title}
+          >
             {clock.title}
           </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span className="font-mono text-[11px] tabular-nums text-slate-400">
               [{clock.filled}/{clock.segments}]
             </span>
