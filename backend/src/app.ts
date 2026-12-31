@@ -38,16 +38,17 @@ export interface ScenePulseApp extends FastifyInstance {
   readonly tokenService: TokenService;
   readonly realtimeHub: SessionRealtimeHub;
   readonly storageMode: StorageMode;
+  readonly allowedOrigins: string | string[];
 }
 
-function parseAllowedOrigins(rawOrigin?: string): string | string[] {
+export function parseAllowedOrigins(rawOrigin?: string): string | string[] {
   const value = (rawOrigin ?? process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000').trim();
   if (value.length === 0) {
     return 'http://localhost:3000';
   }
   const origins = value
     .split(',')
-    .map((entry) => entry.trim())
+    .map((entry) => entry.trim().replace(/\/+$/, ''))
     .filter((entry) => entry.length > 0);
 
   if (origins.length === 0) {
@@ -153,6 +154,7 @@ export async function buildApp(
     tokenService: { value: tokenService, enumerable: true },
     realtimeHub: { value: realtimeHub, enumerable: true },
     storageMode: { value: repository.storageMode, enumerable: true },
+    allowedOrigins: { value: allowedOrigins, enumerable: true },
   });
 
   return decorated;

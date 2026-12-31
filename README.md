@@ -1,74 +1,101 @@
-# Scene Pulse (`scene-pulse`)
+# Scene Pulse
 
-Console colaborativo em tempo real para mesas de RPG narrativas, com foco em **ritmo de cena**, **relógios de progresso/ameaça**, **segurança de informação (Fog of Information)** e **fluxo Markdown-First** (importação de roteiros em `.md` e exportação limpa para Obsidian).
+**Console colaborativo em tempo real para mesas de RPG narrativas** — projetado para dirigir ritmo de cena, relógios de progresso/ameaça, **Fog of Information** real no backend e fluxo **Markdown-First** pronto para Obsidian.
 
----
-
-## Visão da Arquitetura
-
-O monorepo está completo nas 3 etapas principais:
-
-- **Etapa 1 — Fundação & Domínio (`backend/src/db/`, `backend/src/domain/`):**
-  - Schema relacional PostgreSQL com **Drizzle ORM** e migração SQL inicial compatível com Postgres local (Docker) e **Neon (PostgreSQL com SSL)**.
-  - Parser e exportador **Markdown-First** resiliente a linhas malformadas (`warnings[]`) e pronto para Obsidian.
-  - Motor autoritativo de dados (`rollNarrativePool` e `rollStandardDice`) com RNG injetável.
-  - Filtro puro de **Fog of Information** (`projectSessionForRole`).
-- **Etapa 2 — API REST + Tempo Real (`backend/src/http/`, `backend/src/realtime/`):**
-  - Repositório desacoplado (`SessionRepository`) com `PostgresSessionRepository` e `InMemorySessionRepository`.
-  - `inviteCode` de 6 caracteres sem ambiguidade (`0/O`, `1/I`), `gmSecret` em `scrypt` + `timingSafeEqual`, e tokens assinados **HMAC-SHA256**.
-  - API REST **Fastify** + servidor **Socket.IO** com salas separadas por papel (`session:<id>:gm` vs. `session:<id>:players`) e presença online.
-- **Etapa 3 — Frontend Tático em Tempo Real (`frontend/`):**
-  - **Next.js (App Router)**, **TypeScript (`strict: true`)**, **Tailwind CSS** e **socket.io-client** em dark mode cinematográfico.
-  - Atmosfera visual reativa em tempo real ao `currentMood` (`prep`, `infiltration`, `alert`, `escape`).
-  - Sessões isoladas por separador (`sessionStorage`) para abrir **Mestre num separador** e **Jogador noutro separador** no mesmo navegador sem conflito.
-  - Lobby com **Demo em 1 Clique** (*Operação Corte de Sinal*), criação de sala com upload/colagem `.md` e convite via `?join=CODIGO`.
-  - Consola completa com relógios **SVG** geométricos (4/6/8 segmentos), painel de direção do Mestre, rolador autoritativo (`Narrativo d6` e `Livre`), feed cronológico ao vivo e importação/exportação `.md`.
+> **Demo ao vivo:** _[Adicionar URL da Vercel após o deploy]_ · **Guia de deploy:** [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 ---
 
-## Estrutura do Projeto
+## Por que o Scene Pulse?
+
+Mesas narrativas (*Forged in the Dark*, *Blades in the Dark*, *PbtA*, *Fate* e sistemas autorais) giram em torno de tensão, ritmo cinematográfico e escolhas com consequências — não de mapas quadriculados pesados. O **Scene Pulse** foca exatamente no que move a ficção na mesa:
+
+- **Console de Ritmo Reativo:** 4 climas operacionais (`Preparação`, `Infiltração`, `Alerta`, `Fuga`) que transformam suavemente toda a atmosfera visual da sala (barra de pulso, brilho ambiente, badges, relógios SVG e rolador) para Mestre e Jogadores em tempo real.
+- **Fog of Information Real no Backend:** separação física em salas Socket.IO (`session:<id>:gm` vs. `session:<id>:players`) e filtro puro `projectSessionForRole`. Relógios ocultos (`hidden`), notas privadas do Mestre (`gmNotes`), eventos `gm_only` e `gmSecretHash` **nunca** são serializados para clientes Jogadores.
+- **Motor Autoritativo de Dados:** toda rolagem (`Narrativo d6` com regra de `0d` em desvantagem, `1–10d`, Crítico com dois ou mais `6`; e rolagens livres como `2d20+3` ou `1d100`) é calculada no servidor com `crypto.randomInt`, registrada no histórico e transmitida ao vivo.
+- **Fluxo Markdown-First (Obsidian-Ready):** importe roteiros de sessão em `.md` (com tolerância a linhas malformadas via `warnings[]` estruturados e saneamento de URLs de áudio) e exporte o log completo ou uma versão segura para jogadores ao fim da sessão.
+- **Sessão Isolada por Aba:** tokens HMAC-SHA256 guardados em `sessionStorage` por `inviteCode`, permitindo abrir o **Mestre em uma aba** e um **Jogador em outra aba** no mesmo navegador para demonstração instantânea.
+
+---
+
+## Capturas de Tela
+
+> Coloque os prints finais da aplicação em `docs/screenshots/` com os nomes abaixo para exibição automática no GitHub.
+
+### Console do Mestre (Relógios Públicos + Ocultos, Notas Privadas e Controles de Direção)
+![Console do Mestre — Scene Pulse](docs/screenshots/gm-console.png)
+
+### Visão do Jogador (Fog of Information Ativo — Apenas Relógios Públicos e Feed Público)
+![Visão do Jogador — Scene Pulse](docs/screenshots/player-view.png)
+
+### Clima de Urgência Máxima (`Fuga`) Sincronizado em Tempo Real
+![Clima Fuga — Scene Pulse](docs/screenshots/escape-mood.png)
+
+---
+
+## Arquitetura do Monorepo
 
 ```text
 scene-pulse/
 ├── backend/
-│   ├── drizzle/                     # Migrações SQL geradas pelo Drizzle Kit
+│   ├── drizzle/                     # Migração SQL inicial PostgreSQL (enums, FKs e CHECKs)
 │   ├── src/
-│   │   ├── app.ts                   # Fábrica buildApp() (Fastify + Socket.IO)
+│   │   ├── app.ts                   # Fábrica buildApp() (Fastify + CORS multi-origem + Socket.IO)
 │   │   ├── server.ts                # Entrypoint HTTP + WebSocket (PORT padrão 3333)
-│   │   ├── db/                      # Pool pg, cliente Drizzle (local e Neon SSL) e schema
-│   │   ├── domain/                  # Motor de dados, parser/exportador Markdown e Fog of Information
-│   │   ├── http/                    # Rotas REST Fastify, autenticação Bearer e error handler
+│   │   ├── db/                      # Drizzle ORM + Pool pg (Postgres local e Neon SSL)
+│   │   ├── domain/                  # Motor de dados, parser/exportador Markdown e visibilityFilter
+│   │   ├── http/                    # Rotas REST Fastify, autenticação Bearer e errorHandler
 │   │   ├── realtime/                # Motor Socket.IO, salas separadas (:gm / :players) e presença
 │   │   ├── repositories/            # Interface SessionRepository, Postgres e InMemory
-│   │   ├── security/                # inviteCode, hash scrypt de gmSecret e tokens HMAC-SHA256
-│   │   └── services/                # Regras de aplicação (SessionService) e loader de demo
-│   ├── tests/                       # Testes unitários e tests/integration/ (HTTP + Socket.IO)
-│   └── .env.example
+│   │   ├── security/                # inviteCode (6 chars), scrypt + timingSafeEqual, HMAC-SHA256
+│   │   └── services/                # Regras de aplicação (SessionService) e cenário demo
+│   └── tests/                       # 39 testes unitários e de integração (HTTP + Socket.IO real)
 ├── frontend/
 │   ├── src/
-│   │   ├── app/
-│   │   │   ├── page.tsx             # Lobby (Demo 1-clique, Criar Sala, Entrar com ?join=)
-│   │   │   └── session/[inviteCode]/page.tsx  # Consola da sala em tempo real
-│   │   ├── components/              # LobbyClient + componentes táticos em components/session/
-│   │   └── lib/                     # Tipos, temas de clima, geometria SVG, API client e sessionStorage
-│   ├── tests/                       # Testes unitários Vitest do frontend
-│   └── .env.example
+│   │   ├── app/                     # App Router: Lobby (/) e Console da Sala (/session/[inviteCode])
+│   │   ├── components/              # LobbyClient + ClockSvg/ClockCard, DiceRoller, EventFeed, TopBar
+│   │   └── lib/                     # Tipos de contrato, temas de clima, geometria SVG e API client
+│   └── tests/                       # 11 testes unitários (climas, SVG, dados, redutores e badges)
 ├── docs/
-│   └── examples/
-│       └── operacao-corte-de-sinal.md
+│   ├── DEPLOY.md                    # Passo a passo Neon + Render + Vercel
+│   ├── examples/
+│   │   └── operacao-corte-de-sinal.md
+│   └── screenshots/                 # Prints do portfólio
 ├── docker-compose.yml               # PostgreSQL 16 local opcional
-└── README.md
+└── render.yaml                      # Blueprint de deploy do backend no Render
 ```
 
 ---
 
-## Como Correr Backend + Frontend em Paralelo
+## Stack Tecnológica
+
+| Camada | Tecnologias |
+| --- | --- |
+| **Backend** | Node.js 20+, TypeScript (`strict: true`), Fastify 5, `@fastify/cors`, Socket.IO 4, Zod |
+| **Persistência** | PostgreSQL 16, Drizzle ORM, `pg` (compatível com Docker local e **Neon** com SSL) + fallback `InMemorySessionRepository` |
+| **Segurança** | `scrypt` + salt + `timingSafeEqual` para `gmSecret`, tokens assinados HMAC-SHA256, validação estrita de URLs e RBAC por sala |
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS, Lucide Icons, `socket.io-client` |
+| **Testes** | Vitest (unitários + integração Fastify `app.inject()` + clientes reais `socket.io-client`) |
+
+---
+
+## Qualidade e Cobertura de Testes (**50 testes automatizados**)
+
+| Pacote | Suítes | Testes | Escopo |
+| --- | --- | --- | --- |
+| `backend/` | 8 arquivos | **39 testes** | Parser/exportador Markdown, motor de dados determinístico, Fog of Information, SSL Postgres/Neon, `scrypt`/HMAC, API REST (`app.inject`) com CORS multi-origem e Socket.IO real (2 clientes simultâneos). |
+| `frontend/` | 4 arquivos | **11 testes** | Temas e controles reativos de clima, geometria SVG de relógios (4/6/8 segmentos), formatação de rolagens, deduplicação de eventos, URLs seguras e badge de papel. |
+| **Total** | **12 arquivos** | **50 testes** | **100% determinísticos, sem dependência de banco externo.** |
+
+---
+
+## Como Rodar Localmente
 
 ### Pré-requisitos
 - **Node.js 20+** e **npm**
-- *(Opcional)* **Docker** para PostgreSQL 16 local (`docker compose up -d`), ou uma base de dados **Neon** com SSL. Sem `DATABASE_URL`, o backend arranca automaticamente em modo memória para testes rápidos.
+- *(Opcional)* **Docker** para PostgreSQL 16 local (`docker compose up -d`). Sem `DATABASE_URL`, o backend inicia automaticamente em modo memória para testes imediatos.
 
-### 1. Instalar dependências e configurar `.env`
+### 1. Instalar dependências e configurar ambiente
 
 ```bash
 # Backend
@@ -82,9 +109,13 @@ cp .env.example .env.local
 npm install
 ```
 
-### 2. Iniciar os dois servidores em paralelo
+*(Opcional — se usar PostgreSQL local com Docker ou Neon, aplique a migração SQL:)*
+```bash
+docker compose up -d
+cd backend && npm run db:migrate
+```
 
-Abra dois terminais:
+### 2. Executar backend e frontend em paralelo
 
 ```bash
 # Terminal 1 — Backend (http://localhost:3333)
@@ -98,25 +129,25 @@ cd frontend
 npm run dev
 ```
 
-Depois, abra `http://localhost:3000`:
-1. Clique em **"Iniciar Demo em 1 Clique"** para abrir a mesa como **Mestre**.
-2. Clique em **"Copiar Link de Jogador"** na barra superior e abra o link num **segundo separador** do mesmo navegador.
-3. Teste a troca de clima, relógios públicos vs. ocultos (`Só Mestre`) e rolagens ao vivo entre os dois separadores!
+### 3. Testar Mestre + Jogador em 30 segundos
+
+1. Acesse `http://localhost:3000` e clique em **"Iniciar Demo em 1 Clique"** (*Operação Corte de Sinal*).
+2. Na barra superior do console do Mestre, clique em **"Copiar Link de Jogador"**.
+3. Abra o link em uma **segunda aba** do navegador e entre com um apelido (ex.: `Nadia`).
+4. Experimente alterar o clima (`Infiltração` → `Alerta` → `Fuga`), avançar um relógio público e um relógio `Só Mestre`, e fazer uma rolagem narrativa.
 
 ---
 
-## Como Rodar os Testes e Verificações
+## Scripts de Verificação
 
-### Backend
 ```bash
+# Backend
 cd backend
 npm run typecheck
 npm test
 npm run build
-```
 
-### Frontend
-```bash
+# Frontend
 cd frontend
 npm run typecheck
 npm test
@@ -125,23 +156,6 @@ npm run build
 
 ---
 
-## Endpoints REST (Fastify)
+## Deploy em Produção (Camada Gratuita)
 
-| Método | Rota | Acesso | Descrição |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Público | Retorna `{ status: "ok", storage: "postgres" \| "memory", timestamp }`. |
-| `POST` | `/api/sessions` | Público | Cria sessão (`title`, `systemName`, `gmNickname`, `markdown?`). Devolve `{ session, gmSecret, token, warnings }`. |
-| `POST` | `/api/sessions/demo` | Público | Cria sessão demo a partir de `docs/examples/operacao-corte-de-sinal.md`. Devolve `{ session, gmSecret, gmToken, playerInviteCode }`. |
-| `POST` | `/api/sessions/:inviteCode/join` | Público | Entra como `player` (`nickname`) ou `gm` (`nickname` + `gmSecret`). Devolve `{ token, participant, state }` filtrado. |
-| `GET` | `/api/sessions/:inviteCode` | Bearer Token | Retorna snapshot filtrado por `projectSessionForRole`. |
-| `POST` | `/api/sessions/:inviteCode/import-markdown` | Apenas Mestre | Importa cenas e relógios via `parseCampaignMarkdown`, faz broadcast filtrado e devolve `{ state, warnings }`. |
-| `GET` | `/api/sessions/:inviteCode/export-markdown` | Bearer Token | Exporta a sessão em `.md` pronto para Obsidian. `?includePrivate=true` é exclusivo do Mestre (`403` para jogadores). |
-
----
-
-## Eventos em Tempo Real (Socket.IO)
-
-Autenticação via `socket.handshake.auth.token` com salas separadas por papel (`session:<sessionId>:gm` e `session:<sessionId>:players`).
-
-- **Cliente → Servidor:** `scene:activate`, `mood:set`, `clock:create`, `clock:tick`, `clock:toggleVisibility`, `clock:delete`, `dice:roll`, `note:add`.
-- **Servidor → Cliente:** `participants:updated`, `session:updated`, `scene:activated`, `mood:updated`, `clock:created`, `clock:updated`, `clock:deleted`, `event:created`, `dice:rolled`.
+Consulte o passo a passo completo em [`docs/DEPLOY.md`](docs/DEPLOY.md) para publicar o **Scene Pulse** gratuitamente usando **Neon (PostgreSQL) + Render (Backend via `render.yaml`) + Vercel (Frontend)**.

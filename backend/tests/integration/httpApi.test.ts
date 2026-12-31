@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp, type ScenePulseApp } from '../../src/app.js';
+import {
+  buildApp,
+  parseAllowedOrigins,
+  type ScenePulseApp,
+} from '../../src/app.js';
 import { InMemorySessionRepository } from '../../src/repositories/InMemorySessionRepository.js';
 
 describe('HTTP REST API integration (Fastify)', () => {
@@ -9,7 +13,7 @@ describe('HTTP REST API integration (Fastify)', () => {
     app = await buildApp({
       repository: new InMemorySessionRepository(),
       tokenSecret: 'integration-test-secret-with-32-plus-chars',
-      frontendOrigin: 'http://localhost:3000',
+      frontendOrigin: 'http://localhost:3000, https://scene-pulse.vercel.app/',
       nodeEnv: 'test',
     });
   });
@@ -18,19 +22,55 @@ describe('HTTP REST API integration (Fastify)', () => {
     await app.close();
   });
 
-  it('returns API health and active storage mode on GET /health with CORS headers', async () => {
-    const res = await app.inject({
+  it('returns API health, active storage mode, and enforces comma-separated multi-origin CORS for Fastify and Socket.IO', async () => {
+    expect(
+      parseAllowedOrigins('http://localhost:3000, https://scene-pulse.vercel.app/'),
+    ).toEqual(['http://localhost:3000', 'https://scene-pulse.vercel.app']);
+
+    // Verify shared multi-origin CORS config (applied to both Fastify & Socket.IO)
+    expect(app.allowedOrigins).toEqual([
+      'http://localhost:3000',
+      'https://scene-pulse.vercel.app',
+    ]);
+    expect(app.io.engine.opts.cors).toMatchObject({
+      origin: ['http://localhost:3000', 'https://scene-pulse.vercel.app'],
+    });
+
+    const resLocal = await app.inject({
       method: 'GET',
       url: '/health',
       headers: {
         origin: 'http://localhost:3000',
       },
     });
+    expect(resLocal.statusCode).toBe(200);
+    expect(resLocal.headers['access-control-allow-origin']).toBe(
+      'http://localhost:3000',
+    );
 
-    expect(res.statusCode).toBe(200);
-    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    const resProd = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: {
+        origin: 'https://scene-pulse.vercel.app',
+      },
+    });
+    expect(resProd.statusCode).toBe(200);
+    expect(resProd.headers['access-control-allow-origin']).toBe(
+      'https://scene-pulse.vercel.app',
+    );
 
-    const body = res.json();
+    const resBlocked = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: {
+        origin: 'https://untrusted.example.com',
+      },
+    });
+    expect(resBlocked.statusCode).toBe(200);
+    expect(resBlocked.headers['access-control-allow-origin']).toBeUndefined();
+
+    const body = resLocal.json();
     expect(body).toMatchObject({
       status: 'ok',
       storage: 'memory',
